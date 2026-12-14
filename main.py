@@ -18,7 +18,123 @@ API_URL = "https://nerkhara.com/api/v1/latest.json"
 TEHRAN_TZ = pytz.timezone("Asia/Tehran")
 
 
+def fetch_rates():import os
+import requests
+from datetime import datetime
+import pytz
+
+# دریافت متغیرها از گیت‌هاب سکرتز
+BALE_TOKEN = os.getenv("BALE_BOT_TOKEN")
+BALE_CHAT_ID = os.getenv("BALE_CHAT_ID")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+
+API_URL = "https://nerkhara.com/api/v1/latest.json"
+TEHRAN_TZ = pytz.timezone("Asia/Tehran")
+
 def fetch_rates():
+    """دریافت اطلاعات زنده از API نرخ‌آرا"""
+    try:
+        response = requests.get(API_URL, timeout=15)
+        if response.status_code == 200:
+            return response.json()
+        print(f"Error fetching API. Status code: {response.status_code}")
+    except Exception as e:
+        print(f"Exception fetching API: {e}")
+    return None
+
+def format_message(data):
+    """قالب‌بندی پیام برای ارسال"""
+    now = datetime.now(TEHRAN_TZ).strftime("%Y/%m/%d - %H:%M")
+    msg = f"📊 نرخ‌های لحظه‌ای ارز، طلا و سکه\n"
+    msg += f"🕒 زمان بروزرسانی: {now}\n\n"
+    
+    items = data.get("items", [])
+    if items:
+        for item in items:
+            name = item.get("name", "")
+            price = item.get("price", "")
+            msg += f"▫️ {name}: {price} تومان\n"
+    else:
+        msg += "اطلاعاتی در دسترس نیست.\n"
+        
+    msg += "\nمنبع: نرخ‌آرا"
+    return msg
+
+def send_to_bale(text):
+    """ارسال پیام به پیام‌رسان بله همراه با دکمه شیشه‌ای"""
+    if not BALE_TOKEN or not BALE_CHAT_ID:
+        print("Bale credentials missing.")
+        return
+    url = f"https://tapi.bale.ai/bot{BALE_TOKEN}/sendMessage"
+    
+    # دکمه شیشه‌ای برای بله
+    inline_keyboard = {
+        "inline_keyboard": [
+            [
+                {"text": "🌐 مشاهده آنلاین نرخ‌ها", "url": "https://nerkhara.com"}
+            ]
+        ]
+    }
+    
+    payload = {
+        "chat_id": BALE_CHAT_ID,
+        "text": text,
+        "reply_markup": inline_keyboard
+    }
+    try:
+        res = requests.post(url, json=payload, timeout=10)
+        print(f"Bale response status: {res.status_code}")
+        if res.status_code != 200:
+            print(f"Bale error detail: {res.text}")
+    except Exception as e:
+        print(f"Error sending to Bale: {e}")
+
+def send_to_telegram(text):
+    """ارسال پیام به تلگرام همراه با دکمه شیشه‌ای"""
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        print("Telegram credentials missing.")
+        return
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    
+    # دکمه شیشه‌ای برای تلگرام
+    inline_keyboard = {
+        "inline_keyboard": [
+            [
+                {"text": "🌐 مشاهده آنلاین نرخ‌ها", "url": "https://nerkhara.com"}
+            ]
+        ]
+    }
+    
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text,
+        "reply_markup": inline_keyboard
+    }
+    try:
+        res = requests.post(url, json=payload, timeout=10)
+        print(f"Telegram response status: {res.status_code}")
+        if res.status_code != 200:
+            print(f"Telegram error detail: {res.text}")
+    except Exception as e:
+        print(f"Error sending to Telegram: {e}")
+
+def main():
+    print("در حال دریافت نرخ‌ها...")
+    data = fetch_rates()
+    if not data:
+        print("عدم موفقیت در دریافت داده.")
+        return
+    
+    message = format_message(data)
+    print("پیام آماده شد:")
+    
+    send_to_bale(message)
+    send_to_telegram(message)
+
+if __name__ == "__main__":
+    main()
+
   """دریافت قیمت‌ها از API رسمی نرخ‌آرا"""
   try:
     res = requests.get(API_URL, timeout=15)
