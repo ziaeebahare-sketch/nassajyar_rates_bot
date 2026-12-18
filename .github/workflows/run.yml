@@ -2,7 +2,7 @@ name: Daily Rates Bot
 
 on:
   schedule:
-        - cron: '34 8 * * *'  # ساعت ۱۲:۰۴ ظهر ایران
+    - cron: '34 8 * * *'  # ساعت ۱۱:۵۸ ظهر ایران
   workflow_dispatch:
 
 jobs:
@@ -26,6 +26,6 @@ jobs:
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNELS: ${{ secrets.TELEGRAM_CHANNELS }}
         run: |
           python main.py
