@@ -1,17 +1,27 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+بات ارسال خودکار نرخ‌های ارز و طلا - نساج‌یار
+پلتفرم‌ها: بله، تلگرام (چند کانال)
+"""
+
 import os
 import requests
 from datetime import datetime
 import pytz
 
+# تنظیمات بله
 BALE_TOKEN = os.getenv("BALE_BOT_TOKEN")
-BALE_CHAT_ID = os.getenv("BALE_CHAT_ID")
+BALE_CHAT_ID = os.getenv("BALE_CHAT_ID", "").strip()
+
+# تنظیمات تلگرام (چند کانال)
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+TELEGRAM_CHANNELS = os.getenv("TELEGRAM_CHANNELS", "").strip()
 
 API_URL = "https://nerkhara.com/api/v1/latest.json"
 TEHRAN_TZ = pytz.timezone("Asia/Tehran")
 
-# لیست اقلام ارزی به همان ترتیبی که خواستید
+# لیست اقلام ارزی
 CURRENCIES_ORDER = [
     ("یورو", "یورو", "✅"),
     ("دلار آمریکا (بازار آزاد)", "دلار آمریکا", "🔸"),
@@ -34,6 +44,7 @@ GOLD_ORDER = [
 ]
 
 def fetch_rates():
+    """دریافت نرخ‌ها از API نرخ‌آرا"""
     try:
         response = requests.get(API_URL, timeout=15)
         if response.status_code == 200:
@@ -44,6 +55,7 @@ def fetch_rates():
     return None
 
 def format_price(value):
+    """فرمت‌دهی قیمت"""
     try:
         val = float(value)
         return f"{int(round(val)):,}"
@@ -51,6 +63,7 @@ def format_price(value):
         return str(value)
 
 def build_rates_dict(data):
+    """ساخت دیکشنری نرخ‌ها"""
     rates = {}
     for item in data.get("items", []):
         raw_name = item.get("name")
@@ -63,6 +76,7 @@ def build_rates_dict(data):
     return rates
 
 def format_message(rates):
+    """ساخت پیام فرمت‌شده"""
     now = datetime.now(TEHRAN_TZ)
     time_str = now.strftime("%H:%M")
     date_str = now.strftime("%Y/%m/%d")
@@ -89,6 +103,7 @@ def format_message(rates):
     return "\n".join(lines)
 
 def send_to_bale(text):
+    """ارسال به بله"""
     if not BALE_TOKEN or not BALE_CHAT_ID:
         print("Bale token or chat_id is missing.")
         return
@@ -104,22 +119,32 @@ def send_to_bale(text):
     except Exception as e:
         print(f"Error sending to Bale: {e}")
 
-def send_to_telegram(text):
-    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("Telegram token or chat_id is missing.")
+def send_to_telegram_channels(text):
+    """ارسال به چند کانال تلگرام"""
+    if not TELEGRAM_TOKEN:
+        print("Telegram token is missing.")
         return
-    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": TELEGRAM_CHAT_ID,
-        "text": text,
-        "parse_mode": "Markdown",
-        "disable_web_page_preview": True
-    }
-    try:
-        res = requests.post(url, json=payload, timeout=10)
-        print(f"Telegram response status: {res.status_code}")
-    except Exception as e:
-        print(f"Error sending to Telegram: {e}")
+    
+    if not TELEGRAM_CHANNELS:
+        print("Telegram channels list is empty.")
+        return
+    
+    # جدا کردن کانال‌ها با کاما
+    channels = [ch.strip() for ch in TELEGRAM_CHANNELS.split(",") if ch.strip()]
+    
+    for channel in channels:
+        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+        payload = {
+            "chat_id": channel,
+            "text": text,
+            "parse_mode": "Markdown",
+            "disable_web_page_preview": True
+        }
+        try:
+            res = requests.post(url, json=payload, timeout=10)
+            print(f"Telegram ({channel}) response status: {res.status_code}")
+        except Exception as e:
+            print(f"Error sending to Telegram ({channel}): {e}")
 
 def main():
     print("در حال دریافت داده‌ها...")
@@ -135,7 +160,7 @@ def main():
     send_to_bale(message)
     
     print("در حال ارسال به تلگرام...")
-    send_to_telegram(message)
+    send_to_telegram_channels(message)
     print("پایان عملیات.")
 
 if __name__ == "__main__":
