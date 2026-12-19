@@ -2,7 +2,7 @@ name: Daily Rates Bot
 
 on:
   schedule:
-    - cron: '28 7 * * *'  # ساعت ۱۱:۵۸ ظهر ایران
+    - cron: '28 8 * * *'  # ساعت ۱۱:۵۸ ظهر ایران
   workflow_dispatch:
 
 jobs:
