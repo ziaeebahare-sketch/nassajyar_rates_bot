@@ -10,13 +10,17 @@ import requests
 from datetime import datetime
 import pytz
 
-# تنظیمات بله
+# تنظیمات بله (چند کانال)
 BALE_TOKEN = os.getenv("BALE_BOT_TOKEN")
-BALE_CHAT_ID = os.getenv("BALE_CHAT_ID", "").strip()
+BALE_CHAT_IDS = os.getenv("BALE_CHAT_IDS", "").strip()
 
 # تنظیمات تلگرام (چند کانال)
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHANNELS = os.getenv("TELEGRAM_CHANNELS", "").strip()
+
+# تنظیمات ایتا
+EITA_API_TOKEN = os.getenv("EITA_API_TOKEN")
+EITA_CHANNEL_ID = os.getenv("EITA_CHANNEL_ID", "").strip()
 
 API_URL = "https://nerkhara.com/api/v1/latest.json"
 TEHRAN_TZ = pytz.timezone("Asia/Tehran")
@@ -102,22 +106,30 @@ def format_message(rates):
     
     return "\n".join(lines)
 
-def send_to_bale(text):
-    """ارسال به بله"""
-    if not BALE_TOKEN or not BALE_CHAT_ID:
-        print("Bale token or chat_id is missing.")
+def send_to_bale_channels(text):
+    """ارسال به چند کانال بله"""
+    if not BALE_TOKEN:
+        print("Bale token is missing.")
         return
-    url = f"https://tapi.bale.ai/bot{BALE_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": BALE_CHAT_ID,
-        "text": text,
-        "parse_mode": "Markdown"
-    }
-    try:
-        res = requests.post(url, json=payload, timeout=10)
-        print(f"Bale response status: {res.status_code}")
-    except Exception as e:
-        print(f"Error sending to Bale: {e}")
+    
+    if not BALE_CHAT_IDS:
+        print("Bale chat IDs are missing.")
+        return
+    
+    chat_ids = [cid.strip() for cid in BALE_CHAT_IDS.split(",") if cid.strip()]
+    
+    for chat_id in chat_ids:
+        url = f"https://tapi.bale.ai/bot{BALE_TOKEN}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "Markdown"
+        }
+        try:
+            res = requests.post(url, json=payload, timeout=10)
+            print(f"Bale response for {chat_id} - status: {res.status_code}")
+        except Exception as e:
+            print(f"Error sending to Bale {chat_id}: {e}")
 
 def send_to_telegram_channels(text):
     """ارسال به چند کانال تلگرام"""
@@ -146,6 +158,30 @@ def send_to_telegram_channels(text):
         except Exception as e:
             print(f"Error sending to Telegram ({channel}): {e}")
 
+def send_to_eita(text):
+    """ارسال به ایتا از طریق ایتا یار"""
+    if not EITA_API_TOKEN:
+        print("Eita API token is missing.")
+        return
+    
+    if not EITA_CHANNEL_ID:
+        print("Eita channel ID is missing.")
+        return
+    
+    url = "https://eitaayar.ir/api/app/sendMessage"
+    payload = {
+        "token": EITA_API_TOKEN,
+        "chat_id": EITA_CHANNEL_ID,
+        "text": text
+    }
+    try:
+        res = requests.post(url, data=payload, timeout=10)
+        print(f"Eita response status: {res.status_code}")
+        if res.status_code == 200:
+            print(f"Eita response: {res.json()}")
+    except Exception as e:
+        print(f"Error sending to Eita: {e}")
+
 def main():
     print("در حال دریافت داده‌ها...")
     data = fetch_rates()
@@ -157,10 +193,14 @@ def main():
     message = format_message(rates)
     
     print("در حال ارسال به بله...")
-    send_to_bale(message)
+    send_to_bale_channels(message)
     
     print("در حال ارسال به تلگرام...")
     send_to_telegram_channels(message)
+    
+    print("در حال ارسال به ایتا...")
+    send_to_eita(message)
+    
     print("پایان عملیات.")
 
 if __name__ == "__main__":
