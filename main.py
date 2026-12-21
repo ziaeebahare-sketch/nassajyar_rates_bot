@@ -23,25 +23,25 @@ TELEGRAM_CHANNELS = [ch.strip() for ch in telegram_channels_raw.split(",") if ch
 API_URL = "https://nerkhara.com/api/v1/latest.json"
 TEHRAN_TZ = pytz.timezone("Asia/Tehran")
 
-# لیست اقلام با کلیدهای استاندارد API نرخ‌آرا
+# لیست اقلام و فرمت نمایش دقیق درخواست شده
 CURRENCIES_ORDER = [
-    ("eur", "💶 یورو"),
-    ("usd", "💵 دلار آمریکا"),
-    ("usdt", "🪙 تتر"),
-    ("gbp", "💷 پوند انگلیس"),
-    ("aed", "🇦🇪 درهم امارات"),
-    ("cny", "🇨🇳 یوان چین"),
-    ("try", "🇹🇷 لیر ترکیه"),
-    ("kwd", "🇰🇼 دینار کویت"),
+    ("eur", "✅ یورو"),
+    ("usd", "🔸 دلار آمریکا"),
+    ("usdt", "🔸 تتر"),
+    ("gbp", "🔸 پوند انگلیس"),
+    ("aed", "🔸 درهم امارات"),
+    ("cny", "🔸 یوان چین"),
+    ("try", "🔸 لیر ترکیه"),
+    ("kwd", "🔸 دینار کویت"),
 ]
 
 GOLD_ORDER = [
-    ("gold-18k", "🥇 طلا ۱۸ عیار (هر گرم)"),
-    ("coin-emami", "🪙 سکه امامی"),
-    ("coin-bahar-azadi", "🪙 سکه بهار آزادی"),
-    ("coin-half", "🪙 نیم سکه"),
-    ("coin-quarter", "🪙 ربع سکه"),
-    ("coin-gram", "🪙 سکه گرمی"),
+    ("gold-18k", "🔹 طلای ۱۸ عیار"),
+    ("coin-emami", "🔹 سکه امامی"),
+    ("coin-bahar-azadi", "🔹 سکه بهار آزادی"),
+    ("coin-half", "🔹 نیم سکه"),
+    ("coin-quarter", "🔹 ربع سکه"),
+    ("coin-gram", "🔹 سکه گرمی"),
 ]
 
 def fetch_rates():
@@ -56,15 +56,13 @@ def fetch_rates():
     return None
 
 def format_message(data):
-    """ساخت پیام فرمت‌شده از داده‌های API"""
+    """ساخت پیام فرمت‌شده دقیقاً مطابق نمونه درخواستی با لینک‌های فعال"""
     now = datetime.now(TEHRAN_TZ)
     time_str = now.strftime("%H:%M")
     date_str = now.strftime("%Y/%m/%d")
     
     lines = [
-        "📊 **نرخ‌های لحظه‌ای بازار (نساج‌یار)**",
-        f"📅 تاریخ: {date_str} | ساعت: {time_str}",
-        "━━━━━━━━━━━━━━━",
+        "📊 *آخرین نرخ‌های بازار*",
         ""
     ]
     
@@ -75,7 +73,7 @@ def format_message(data):
     for key, label in CURRENCIES_ORDER:
         if key in item_dict:
             price = item_dict[key].get("price", "نامشخص")
-            lines.append(f"▪️ {label}: `{price}` تومان")
+            lines.append(f"{label} : {price}")
             
     lines.append("")
     
@@ -83,11 +81,12 @@ def format_message(data):
     for key, label in GOLD_ORDER:
         if key in item_dict:
             price = item_dict[key].get("price", "نامشخص")
-            lines.append(f"▪️ {label}: `{price}` تومان")
+            lines.append(f"{label} : {price}")
             
     lines.append("")
-    lines.append("━━━━━━━━━━━━━━━")
-    lines.append("🔗 منبع: نرخ‌آرا / کانال نساج‌یار")
+    lines.append(f"⏱️ تاریخ و زمان: {time_str} - {date_str}")
+    lines.append("🌐 منبع: [نرخ‌آرا](https://nerkhara.com/)")
+    lines.append("🤖 [کانال رسمی نساج‌یار](https://www.nassajyar.com/)")
     
     return "\n".join(lines)
 
