@@ -24,8 +24,10 @@ jobs:
       - name: Run Script
         env:
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
-          BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
+          BALE_CHAT_IDS: ${{ secrets.BALE_CHAT_IDS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNELS: ${{ secrets.TELEGRAM_CHANNELS }}
+          EITA_API_TOKEN: ${{ secrets.EITA_API_TOKEN }}
+          EITA_CHANNEL_ID: ${{ secrets.EITA_CHANNEL_ID }}
         run: |
           python main.py
