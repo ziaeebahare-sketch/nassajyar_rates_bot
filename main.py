@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-بات ارسال خودکار نرخ‌های ارز و طلا - نساج‌یار
-پلتفرم‌ها: بله (چند کانال)، تلگرام (چند کانال)
+بات ارسال خودکار نرخهای ارز و طلا - نساجیار
+پلتفرمها: بله (چند کانال)، تلگرام (چند کانال)
 """
 
 import os
@@ -23,12 +23,10 @@ TELEGRAM_CHANNELS = [ch.strip() for ch in telegram_channels_raw.split(",") if ch
 API_URL = "https://nerkhara.com/api/v1/latest.json"
 TEHRAN_TZ = pytz.timezone("Asia/Tehran")
 
-# لیست اقلام و فرمت نمایش دقیق درخواست شده
 CURRENCIES_ORDER = [
     ("eur", "✅ یورو"),
     ("usd", "🔸 دلار آمریکا"),
     ("usdt", "🔸 تتر"),
-    ("gbp", "🔸 پوند انگلیس"),
     ("aed", "🔸 درهم امارات"),
     ("cny", "🔸 یوان چین"),
     ("try", "🔸 لیر ترکیه"),
@@ -36,7 +34,9 @@ CURRENCIES_ORDER = [
 ]
 
 GOLD_ORDER = [
+    ("gold-24k", "🔹 طلای ۲۴ عیار (گرم)"),
     ("gold-18k", "🔹 طلای ۱۸ عیار"),
+    ("gold-mesghal", "🔹 طلای آب شده (مثقال)"),
     ("coin-emami", "🔹 سکه امامی"),
     ("coin-bahar-azadi", "🔹 سکه بهار آزادی"),
     ("coin-half", "🔹 نیم سکه"),
@@ -44,8 +44,13 @@ GOLD_ORDER = [
     ("coin-gram", "🔹 سکه گرمی"),
 ]
 
+# انس جهانی طلا (واحد دلار)
+OUNCE_KEY = "xau"
+OUNCE_LABEL = "🌍 انس جهانی طلا"
+
+
 def fetch_rates():
-    """دریافت نرخ‌ها از API نرخ‌آرا"""
+    """دریافت نرخها از API نرخآرا"""
     try:
         response = requests.get(API_URL, timeout=15)
         if response.status_code == 200:
@@ -55,47 +60,74 @@ def fetch_rates():
         print(f"Exception fetching API: {e}")
     return None
 
+
+def format_price(value):
+    """عدد را با جداکننده هزارگان (کاما) و واحد تومان برمیگرداند"""
+    if value is None:
+        return "نامشخص"
+    try:
+        return f"{round(float(value)):,} تومان"
+    except (TypeError, ValueError):
+        return "نامشخص"
+
+
+def format_ounce(value):
+    """قیمت انس جهانی با کاما و دو رقم اعشار به دلار"""
+    if value is None:
+        return "نامشخص"
+    try:
+        return f"{float(value):,.2f} دلار"
+    except (TypeError, ValueError):
+        return "نامشخص"
+
+
 def format_message(data):
-    """ساخت پیام فرمت‌شده دقیقاً مطابق نمونه درخواستی با لینک‌های فعال"""
+    """ساخت پیام فرمتشده با لینکهای فعال"""
     now = datetime.now(TEHRAN_TZ)
     time_str = now.strftime("%H:%M")
     date_str = now.strftime("%Y/%m/%d")
-    
+
     lines = [
-        "📊 *آخرین نرخ‌های بازار*",
+        "📊 *آخرین نرخهای بازار*",
         ""
     ]
-    
+
     items = data.get("items", [])
     item_dict = {item.get("id"): item for item in items}
-    
-    # اضافه کردن ارزها
+
+    # ارزها
     for key, label in CURRENCIES_ORDER:
         if key in item_dict:
-            price = item_dict[key].get("price", "نامشخص")
+            price = format_price(item_dict[key].get("price"))
             lines.append(f"{label} : {price}")
-            
+
     lines.append("")
-    
-    # اضافه کردن طلا و سکه
+
+    # طلا و سکه
     for key, label in GOLD_ORDER:
         if key in item_dict:
-            price = item_dict[key].get("price", "نامشخص")
+            price = format_price(item_dict[key].get("price"))
             lines.append(f"{label} : {price}")
-            
+
+    # انس جهانی طلا (دلاری)
+    if OUNCE_KEY in item_dict:
+        ounce_price = format_ounce(item_dict[OUNCE_KEY].get("price"))
+        lines.append(f"{OUNCE_LABEL} : {ounce_price}")
+
     lines.append("")
     lines.append(f"⏱️ تاریخ و زمان: {time_str} - {date_str}")
-    lines.append("🌐 منبع: [نرخ‌آرا](https://nerkhara.com/)")
-    lines.append("🤖 [کانال رسمی نساج‌یار](https://www.nassajyar.com/)")
-    
+    lines.append("🌐 منبع: [نرخآرا](https://nerkhara.com/)")
+    lines.append("🤖 [کانال رسمی نساجیار](https://www.nassajyar.com/)")
+
     return "\n".join(lines)
+
 
 def send_to_bale(text):
     """ارسال به چند کانال بله"""
     if not BALE_TOKEN or not BALE_CHAT_IDS:
         print("Bale token or chat_ids are missing.")
         return
-    
+
     url = f"https://tapi.bale.ai/bot{BALE_TOKEN}/sendMessage"
     for chat_id in BALE_CHAT_IDS:
         payload = {
@@ -111,12 +143,13 @@ def send_to_bale(text):
         except Exception as e:
             print(f"Error sending to Bale ({chat_id}): {e}")
 
+
 def send_to_telegram_channels(text):
     """ارسال به چند کانال تلگرام"""
     if not TELEGRAM_TOKEN or not TELEGRAM_CHANNELS:
         print("Telegram token or channels are missing.")
         return
-    
+
     for channel in TELEGRAM_CHANNELS:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
         payload = {
@@ -133,21 +166,23 @@ def send_to_telegram_channels(text):
         except Exception as e:
             print(f"Error sending to Telegram ({channel}): {e}")
 
+
 def main():
-    print("در حال دریافت داده‌ها...")
+    print("در حال دریافت دادهها...")
     data = fetch_rates()
     if not data:
-        print("داده‌ای از API دریافت نشد.")
+        print("دادهای از API دریافت نشد.")
         return
-    
+
     message = format_message(data)
-    
-    print("در حال ارسال به کانال‌های بله...")
+
+    print("در حال ارسال به کانالهای بله...")
     send_to_bale(message)
-    
-    print("در حال ارسال به کانال‌های تلگرام...")
+
+    print("در حال ارسال به کانالهای تلگرام...")
     send_to_telegram_channels(message)
     print("پایان عملیات.")
+
 
 if __name__ == "__main__":
     main()
