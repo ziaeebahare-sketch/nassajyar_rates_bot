@@ -30,7 +30,6 @@ CURRENCIES_ORDER = [
     ("aed", "🔸 درهم امارات"),
     ("cny", "🔸 یوان چین"),
     ("try", "🔸 لیر ترکیه"),
-    ("kwd", "🔸 دینار کویت"),
 ]
 
 GOLD_ORDER = [
@@ -116,8 +115,13 @@ def format_message(data):
 
     lines.append("")
     lines.append(f"⏱️ تاریخ و زمان: {time_str} - {date_str}")
-    lines.append("🌐 منبع: [نرخآرا](https://nerkhara.com/)")
-    lines.append("🤖 [کانال رسمی نساجیار](https://www.nassajyar.com/)")
+    lines.append("🌐 منبع: [نرخ آرا](https://nerkhara.com/)")
+    lines.append("🤖 [کانال رسمی نساج یار](https://www.nassajyar.com/)")
+    lines.append("📸 [اینستاگرام نساج یار](https://www.instagram.com/nassajyar_textile_machines)")
+    lines.append("📧 ایمیل: info@nassajyar.com")
+    lines.append("📞 تماس از داخل ایران: \u200e09135889308\u200e")
+    lines.append("📞 تماس از خارج ایران: \u200e00989133298711\u200e")
+
 
     return "\n".join(lines)
 
