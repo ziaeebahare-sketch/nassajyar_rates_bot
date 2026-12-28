@@ -2,7 +2,7 @@ name: Daily Rates Bot
 
 on:
   schedule:
-    - cron: "28 8 * * *"
+    - cron: "25 8 * * *"
   workflow_dispatch:
 
 jobs:
