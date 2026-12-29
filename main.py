@@ -143,6 +143,7 @@ def format_message(data):
     lines.append("")
     lines.append("🌐 وبسایت رسمی نساج‌یار")
     lines.append(LINKS["website"])
+    
     lines.append(f"🔵 [اینستاگرام نساج یار]({LINKS['instagram']})")
     lines.append(f"🔵 [کانال تلگرام]({LINKS['telegram']})")
     lines.append(f"🔵 [کانال ایتا]({LINKS['eitaa']})")
