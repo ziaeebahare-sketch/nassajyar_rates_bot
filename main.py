@@ -44,6 +44,10 @@ CURRENCIES_ORDER = [
     ("usdt", "🔸 تتر"),
 ]
 
+# انس جهانی طلا (واحد دلار)
+OUNCE_KEY = "xau"
+OUNCE_LABEL = "🌍 انس جهانی طلا"
+
 GOLD_ORDER = [
     ("gold-24k", "🔹 طلای ۲۴ عیار (گرم)"),
     ("gold-18k", "🔹 طلای ۱۸ عیار (گرم)"),
@@ -54,10 +58,6 @@ GOLD_ORDER = [
     ("coin-quarter", "🔹 ربع‌سکه"),
     ("coin-gram", "🔹 سکه گرمی"),
 ]
-
-# انس جهانی طلا (واحد دلار)
-OUNCE_KEY = "xau"
-OUNCE_LABEL = "🌍 انس جهانی طلا"
 
 # لینک‌های کانال‌ها و شبکه‌های اجتماعی
 LINKS = {
@@ -143,7 +143,7 @@ def format_message(data):
     lines.append("")
     lines.append("🌐 وبسایت رسمی نساج‌یار")
     lines.append(LINKS["website"])
-    
+    lines.append("")
     lines.append(f"🔵 [اینستاگرام نساج یار]({LINKS['instagram']})")
     lines.append(f"🔵 [کانال تلگرام]({LINKS['telegram']})")
     lines.append(f"🔵 [کانال ایتا]({LINKS['eitaa']})")
